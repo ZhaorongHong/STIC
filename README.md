@@ -1,53 +1,88 @@
 # PHOEBI Omnipose Top-q
 
-Journal of Imaging 稿件准备用研究归档。整理日期：2026-12-03。
+Reproducible code and evaluation data for multi-label bacterial recognition in phase-contrast microscopy under leave-combination-out (LCO) evaluation.
 
-当前参考实现是 **32 候选、Top-62.5%、15 轮** 的 Omnipose Cell + DINOv2 Tile 双分支方法。三个正式 LCO 划分的逐图 F1 为 74.813629%、65.194589%、72.344731%，平均 70.784317%。12 月 2 日共享投影修复后的 MIL 变体平均指标均未超过该基线。
+The method combines an Omnipose-guided Cell branch with a regular-grid Tile branch. Both use frozen DINOv2 ViT-B/14 features. Class-specific Top-q pooling produces Cell scores; candidate-count-dependent fusion combines the branches, and class-specific thresholds are calibrated on validation images.
 
-## 内容
+## Installation
 
-| 路径 | 内容 |
-| --- | --- |
-| `code/` | 当前锁定算法、训练与评估入口、参数、三个划分分类头、DINOv2 源码与原许可 |
-| `复跑/` | 正式划分、744 张训练 / 186 张验证的拟合清单，以及 Release 提供的匹配 32 窗口特征 |
-| `results/locked32/` | 12 月 1 日当前代码全量一致性复核、逐图分数、阈值、指标 |
-| `results/mil_connected_20261202/` | 12 月 2 日 MIL 修复后五种方法的权重、逐图结果和实验边界 |
-| `experiments/mil/` | 最新 MIL 对照代码；`source_snapshot/` 保留原始路径版本 |
-| `historical/16-candidate/` | 旧版结果与消融，仅供追溯；其数值和参数不能套用于当前 32 窗口方法 |
-| `docs/` | 来源记录、数据说明、依赖与复现验证 |
-| `tools/` | Release 数据恢复、校验、指标复算和数据集下载工具 |
+Python 3.10 is recommended. Create an isolated environment and install the reference dependencies:
 
-## 快速开始
-
-建议使用独立 Python 环境。训练/缓存评估依赖见 `code/requirements.txt`，本次验证环境版本见 `docs/validation.json`。原实验服务器核心版本见 `docs/server_environment.txt`。当前 Windows 环境重训 1337 的分类头权重最大绝对差为 0.00437718；跨平台重训不保证逐位一致，请保留归档权重用于核对原结果。原始特征提取环境尚无完整锁文件。
-
-```powershell
+```bash
 git clone https://github.com/ZhaorongHong/PHOEBI-Omnipose-TopQ.git
 cd PHOEBI-Omnipose-TopQ
-python -m pip install -r code/requirements.txt
-gh release download research-snapshot-20261203 --dir release_assets
+python -m pip install -r requirements.txt
+```
+
+CPU execution is sufficient for training and evaluation from cached features. Image feature extraction supports CUDA. Candidate generation additionally requires an Omnipose environment providing `cellpose_omni` and the `bact_phase_omnitorch_0` model weights.
+
+## Evaluation data
+
+Download all seven assets from the [v1.0.0 release](https://github.com/ZhaorongHong/PHOEBI-Omnipose-TopQ/releases/tag/v1.0.0) using the authenticated GitHub CLI, then verify and extract them:
+
+```bash
+gh release download v1.0.0 --repo ZhaorongHong/PHOEBI-Omnipose-TopQ --dir release_assets
 python tools/restore_assets.py release_assets
 python tools/verify_archive.py
+```
+
+The release contains fitting features, shared full-test features, and the DINOv2 pretrained checkpoint. Split manifests, trained Cell heads, and reference predictions are versioned with the source. Paths are relative to the repository root; no server configuration is required.
+
+## Reproduction
+
+Evaluate the released heads on all three LCO partitions:
+
+```bash
+python src/evaluate.py
+```
+
+Recompute sample F1 directly from the reference predictions:
+
+```bash
 python tools/recompute_metrics.py
-python code/evaluate.py
 ```
 
-`evaluate.py` 默认使用随仓库分类头、验证集逐类阈值和匹配的 32 窗口缓存。重新训练可执行 `python code/train.py`，随后通过 `--cell-weights` 指定新权重目录。运行方式和从原图提取特征的参数见 `code/README.md`。原图分割另需兼容 Omnipose 环境及 `bact_phase_omnitorch_0` 权重，未在此次整理中重跑分割或 DINOv2 编码。
+Retrain the classification heads, then evaluate the new checkpoints:
 
-最新五种 MIL 方案的正式 LCO 缓存复测入口：
-
-```powershell
-python tools/run_mil.py
+```bash
+python src/train.py
+python src/evaluate.py --cell-weights outputs/training
 ```
 
-## 数据与版本
+Training and evaluation accept `--seeds 1337`, `--seeds 1338`, or `--seeds 1339` to select a data partition. Each partition contains three independently initialized Cell heads. Evaluation writes `predictions.npz`, `metrics.json`, and `summary.csv` to `outputs/evaluation/`. Run either entry point with `--help` for custom paths and settings.
 
-原始 PHOEBI 数据来自 [Hugging Face](https://huggingface.co/datasets/sochastic/PHOEBI)，固定 revision 为 `1e7fa151c9a105ec210c9d831c046c056cb78e58`，原许可为 CC BY 4.0。约 16.13 GB 的官方 Parquet 原始数据通过固定版本下载获取；GitHub Release 提供本项目匹配的拟合特征、全量测试特征和 DINOv2 预训练权重。原始影像没有重复上传到 GitHub。下载入口见 `python tools/download_original_data.py --help`，完整说明见 `docs/DATA.md`。
+## Reference results
 
-每个划分测试 27,000 张图，三划分共 81,000 条记录、去重后 57,000 张图；不能视为 81,000 张独立图。培养组合标签是图级真值，不保证每个视野可见全部菌种。测试集已在研究中被多轮查看，结果属于探索性重复评估；不能表述为独立盲法验证。
+| LCO partition | Test images | Sample F1 (%) | Pooled FPR@95 (%) |
+| --- | ---: | ---: | ---: |
+| 1337 | 27,000 | 74.813629 | 44.799746 |
+| 1338 | 27,000 | 65.194589 | 85.940764 |
+| 1339 | 27,000 | 72.344731 | 54.784231 |
+| Mean | - | 70.784317 | 61.841580 |
 
-旧版 `historical/16-candidate/` 的作者对照和消融必须保持原参数口径；本仓库未把它们重新标记为 32 窗口消融。
+Metric definitions and the evaluation protocol are provided in [docs/protocol.md](docs/protocol.md). Floating-point differences across platforms can affect continuous scores and retraining. The released heads and feature caches define the reference computation.
 
-## 许可与引用
+## Repository structure
 
-PHOEBI 数据许可保存在数据目录；DINOv2 源码保留其 LICENSE。项目原创代码的对外开源许可、论文最终标题、作者名单、DOI 和正式引用尚未确定。本仓库保持私有，尚未作为期刊公开数据可用性链接。
+```text
+src/                  Candidate generation, feature extraction, training, and evaluation
+checkpoints/          Released Cell heads for the three LCO partitions
+data/splits/          Source partitions and repartition manifests
+data/features/        Fitting and shared test caches restored from the release
+pretrained/           DINOv2 checkpoint restored from the release
+reference/            Reference predictions, metrics, and summary
+tools/                Data restoration, integrity checks, and metric recomputation
+docs/                 Data description and evaluation protocol
+licenses/             Upstream license notices
+```
+
+## Original images and feature extraction
+
+The original [PHOEBI dataset](https://huggingface.co/datasets/sochastic/PHOEBI) is distributed by its authors under CC BY 4.0. The source revision used here is `1e7fa151c9a105ec210c9d831c046c056cb78e58`. Raw image data are retrieved from this pinned upstream revision rather than duplicated in the release:
+
+```bash
+python -m pip install huggingface_hub
+python tools/download_original_data.py --output original_data
+```
+
+See [docs/data.md](docs/data.md) for cache schemas and image extraction commands. The DINOv2 source is loaded from the pinned commit `7764ea0f912e53c92e82eb78a2a1631e92725fc8` on first use. Upstream licenses are preserved in `licenses/`.

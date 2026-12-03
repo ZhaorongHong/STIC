@@ -1,44 +1,44 @@
 [
   {
-    "name": "fit32.zip",
-    "bytes": 123578931,
-    "sha256": "1861ef66b22819cbbc3ee8bfb67676086996654b2d9dd52a8975fc3297cf1e75",
+    "name": "fit-features.zip",
+    "bytes": 123578451,
+    "sha256": "a28ee058d9624894616b393506cae6c5153a735114da88295cf8647c30099488",
     "files": 12
   },
   {
     "name": "dinov2-vitb14.zip",
-    "bytes": 346378925,
-    "sha256": "6e28a233e28ec7a622e1777657b58dcb40ac9096242f25c61c27fa5593dcbe72",
+    "bytes": 346378903,
+    "sha256": "d9c8e4d3150634f39d82da1f69c0000aefbd74568b1dda1d89d11204c4a2bcd0",
     "files": 1
   },
   {
-    "name": "test32-part01.zip",
-    "bytes": 416660899,
-    "sha256": "76ef50a674aba275a93d7d0a004deabcd6139b93b32ccc678cbacf690ab3e7ad",
+    "name": "test-features-01.zip",
+    "bytes": 416655999,
+    "sha256": "1ac52a659e14c2b7fdc3a2ed75fc18e9473c24ce75c31bbd5221ef3eb6829502",
     "files": 98
   },
   {
-    "name": "test32-part02.zip",
-    "bytes": 415556607,
-    "sha256": "f5d89502532c2b21f6a2ad5f2fd90ee3c2a011bc7b66406901b87788ca568688",
+    "name": "test-features-02.zip",
+    "bytes": 415551157,
+    "sha256": "5facbe825fc784674177e5c6b29e9d4f6f214738bbdb78fec224ab73e4fa40d8",
     "files": 109
   },
   {
-    "name": "test32-part03.zip",
-    "bytes": 417261743,
-    "sha256": "51285c497ccb4b54f6517f271081dd9cac35fd20842dc58db0389e6e84ce55d6",
+    "name": "test-features-03.zip",
+    "bytes": 417255893,
+    "sha256": "6447840ee3f137b0724e50948964ebd285f89ab0bea487673b4fa098db36a99b",
     "files": 117
   },
   {
-    "name": "test32-part04.zip",
-    "bytes": 418389883,
-    "sha256": "62ab4f956e7581039a86d5e965522f2a6f4e93a8b71d3e49caa3ac6522660054",
+    "name": "test-features-04.zip",
+    "bytes": 418383933,
+    "sha256": "5951661ab0a2a9db2fdbc11847002ac8a0300dae683e5febc0e70166cfeeaba1",
     "files": 119
   },
   {
-    "name": "test32-part05.zip",
-    "bytes": 18570631,
-    "sha256": "7f6c3313251df7bf6fe08e204bac3638d94cddb0f3ed96cda354af9654e482a6",
+    "name": "test-features-05.zip",
+    "bytes": 18570331,
+    "sha256": "73846ae27feb0f8d00bc309258db7b73c0be701a880a80f38da915180574785b",
     "files": 6
   }
 ]
