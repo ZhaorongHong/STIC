@@ -1,0 +1,59 @@
+{
+  "date": "2026-12-03",
+  "versions": {
+    "python": "3.13.13",
+    "torch": "2.12.1+cpu",
+    "numpy": "2.4.4",
+    "scipy": "1.18.0",
+    "scikit-learn": "1.9.0",
+    "opencv": "4.13.0"
+  },
+  "python_files_syntax_checked": 178,
+  "checks": [
+    "All three full LCO evaluations using archived heads and restored 32-candidate features",
+    "Archived baseline threshold decisions and sample F1 recomputed",
+    "All 15 latest MIL sample F1 values recomputed from predictions",
+    "Train/validation feature path and shape alignment; LCO combination separation",
+    "Release asset SHA256 and ZIP CRC verified",
+    "Portable MIL imports; train/evaluate CLI help",
+    "1337 training entry completed; archived vs new weights max abs difference 0.0043771714 in current environment"
+  ],
+  "evaluation": [
+    {
+      "partition": 1337,
+      "prediction_max_abs_differences": {
+        "val_scores": 4.827976227694819e-07,
+        "val_labels": 0.0,
+        "test_scores": 1.1309981346463438e-06,
+        "test_labels": 0.0,
+        "thresholds": 9.976327419725095e-08
+      }
+    },
+    {
+      "partition": 1338,
+      "prediction_max_abs_differences": {
+        "val_scores": 4.6491622923694464e-07,
+        "val_labels": 0.0,
+        "test_scores": 9.62615013144763e-07,
+        "test_labels": 0.0,
+        "thresholds": 1.3217329980497183e-07
+      }
+    },
+    {
+      "partition": 1339,
+      "prediction_max_abs_differences": {
+        "val_scores": 8.850824088635356e-07,
+        "val_labels": 0.0,
+        "test_scores": 1.2878328561338748e-06,
+        "test_labels": 0.0,
+        "thresholds": 1.736450939704426e-07
+      }
+    }
+  ],
+  "limitations": [
+    "Original Omnipose segmentation and DINOv2 encoding were not rerun",
+    "Cross-platform retraining is not bitwise identical",
+    "Official tests were repeatedly explored during research; not independent blinded confirmation",
+    "Original PHOEBI Parquet images remain at pinned upstream revision, not duplicated in GitHub"
+  ]
+}

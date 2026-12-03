@@ -1,0 +1,16 @@
+{
+  "source_manifest": "ff2864572803807e18a9d60acc8c3843a106e58aadf6e5ac49cf7fbca1659737",
+  "target_manifests": {
+    "1337": "ff2864572803807e18a9d60acc8c3843a106e58aadf6e5ac49cf7fbca1659737",
+    "1338": "df7250d8d41feb40e85c6c9c99d53cd6843c39e95402386648f9619e8559f2a5",
+    "1339": "d3b294a3435a157f4ed1db344a2da00e5ed735c3745bf51486ee6a9e7477d94e"
+  },
+  "candidate_root": "/home/user/phoebi-workspace/\u5b9e\u9a8c/PHOEBI_\u5c0f\u6ce2KAN/runs/phoebi-full-window-finetune-1337-20261128/candidates",
+  "unique_test_images": 57000,
+  "test_counts": {
+    "1337": 27000,
+    "1338": 27000,
+    "1339": 27000
+  },
+  "union_sha256": "2e05a713a4619b010f4568eabeb031f294a611ef07e907b0d6b82f32f324ec6b"
+}

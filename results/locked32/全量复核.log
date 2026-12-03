@@ -1,0 +1,18 @@
+PASS uploaded files and bundled weights SHA256
+PASS fingerprinted inputs 467
+RUN /home/user/phoebi-workspace/locked32-release/simplified-code-20261201/train.py --output /home/user/phoebi-workspace/locked32-release/simplified-verification-20261201/retrained
+/home/user/phoebi-workspace/locked32-release/simplified-verification-20261201/retrained/1337/cell-heads.pt
+/home/user/phoebi-workspace/locked32-release/simplified-verification-20261201/retrained/1338/cell-heads.pt
+/home/user/phoebi-workspace/locked32-release/simplified-verification-20261201/retrained/1339/cell-heads.pt
+PASS retrained weights 1337
+PASS retrained weights 1338
+PASS retrained weights 1339
+RUN /home/user/phoebi-workspace/locked32-release/simplified-code-20261201/evaluate.py --cell-weights /home/user/phoebi-workspace/locked32-release/simplified-verification-20261201/retrained /home/user/phoebi-workspace/locked32-release/复跑/下载资料/03_PHOEBI_数据集/splits_lco.json /home/user/phoebi-workspace/locked32-release/复跑/实验/PHOEBI_小波KAN/cache/phoebi6-lco-repartitions /home/user/phoebi-workspace/locked32-release/复跑/锁定版32窗口/拟合缓存 /home/user/phoebi-workspace/locked32-release/复跑/锁定版32窗口/全量测试缓存 /home/user/phoebi-workspace/locked32-release/simplified-verification-20261201/full-test
+LCO 1337, 1338, 1339 · full
+{'partition': 1337, 'variant': 'full', 'images': 27000, 'sample_f1': 0.7481362941585163, 'macro_f1': 0.7989072123075208, 'positive_recall': 0.9406785714285715, 'negative_fpr': 0.4371025641025641, 'fpr95': 0.44799746128458995}
+{'partition': 1338, 'variant': 'full', 'images': 27000, 'sample_f1': 0.6519458927903373, 'macro_f1': 0.719165444241375, 'positive_recall': 0.8423928571428572, 'negative_fpr': 0.5179615384615385, 'fpr95': 0.859407638941831}
+{'partition': 1339, 'variant': 'full', 'images': 27000, 'sample_f1': 0.7234473117417562, 'macro_f1': 0.754029497186952, 'positive_recall': 0.9836309523809523, 'negative_fpr': 0.6653846153846154, 'fpr95': 0.5478423076923077}
+PASS full test arrays and metrics 1337
+PASS full test arrays and metrics 1338
+PASS full test arrays and metrics 1339
+ALL CHECKS PASSED

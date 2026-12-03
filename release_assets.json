@@ -1,0 +1,44 @@
+[
+  {
+    "name": "fit32.zip",
+    "bytes": 123578931,
+    "sha256": "1861ef66b22819cbbc3ee8bfb67676086996654b2d9dd52a8975fc3297cf1e75",
+    "files": 12
+  },
+  {
+    "name": "dinov2-vitb14.zip",
+    "bytes": 346378925,
+    "sha256": "6e28a233e28ec7a622e1777657b58dcb40ac9096242f25c61c27fa5593dcbe72",
+    "files": 1
+  },
+  {
+    "name": "test32-part01.zip",
+    "bytes": 416660899,
+    "sha256": "76ef50a674aba275a93d7d0a004deabcd6139b93b32ccc678cbacf690ab3e7ad",
+    "files": 98
+  },
+  {
+    "name": "test32-part02.zip",
+    "bytes": 415556607,
+    "sha256": "f5d89502532c2b21f6a2ad5f2fd90ee3c2a011bc7b66406901b87788ca568688",
+    "files": 109
+  },
+  {
+    "name": "test32-part03.zip",
+    "bytes": 417261743,
+    "sha256": "51285c497ccb4b54f6517f271081dd9cac35fd20842dc58db0389e6e84ce55d6",
+    "files": 117
+  },
+  {
+    "name": "test32-part04.zip",
+    "bytes": 418389883,
+    "sha256": "62ab4f956e7581039a86d5e965522f2a6f4e93a8b71d3e49caa3ac6522660054",
+    "files": 119
+  },
+  {
+    "name": "test32-part05.zip",
+    "bytes": 18570631,
+    "sha256": "7f6c3313251df7bf6fe08e204bac3638d94cddb0f3ed96cda354af9654e482a6",
+    "files": 6
+  }
+]

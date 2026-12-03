@@ -1,0 +1,21 @@
+{
+  "methods": [
+    "topq",
+    "project_only",
+    "fixed_aug",
+    "multi_pos",
+    "multi_group"
+  ],
+  "q": 0.625,
+  "epochs": 15,
+  "lr": 0.003,
+  "hard_negative_multiplier": 2,
+  "candidate_cap": 32,
+  "seeds": [
+    1337,
+    1338,
+    1339
+  ],
+  "selection": "No tuning on official test",
+  "script_sha256": "ea175004c9087460bca026df0a6b23a79c68a1ef79df7ab8e6ebfa4a48653b6e"
+}
