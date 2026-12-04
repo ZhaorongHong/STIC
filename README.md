@@ -1,4 +1,4 @@
-# PHOEBI Omnipose Top-q
+# PhaseCoRead
 
 Reproducible code and evaluation data for multi-label bacterial recognition in phase-contrast microscopy under leave-combination-out (LCO) evaluation.
 
@@ -9,8 +9,8 @@ The method combines an Omnipose-guided Cell branch with a regular-grid Tile bran
 Python 3.10 is recommended. Create an isolated environment and install the reference dependencies:
 
 ```bash
-git clone https://github.com/ZhaorongHong/PHOEBI-Omnipose-TopQ.git
-cd PHOEBI-Omnipose-TopQ
+git clone https://github.com/ZhaorongHong/PhaseCoRead.git
+cd PhaseCoRead
 python -m pip install -r requirements.txt
 ```
 
@@ -18,10 +18,10 @@ CPU execution is sufficient for training and evaluation from cached features. Im
 
 ## Evaluation data
 
-Download all seven assets from the [v1.0.0 release](https://github.com/ZhaorongHong/PHOEBI-Omnipose-TopQ/releases/tag/v1.0.0) using the authenticated GitHub CLI, then verify and extract them:
+Download all seven assets from the [v1.0.0 release](https://github.com/ZhaorongHong/PhaseCoRead/releases/tag/v1.0.0) using the authenticated GitHub CLI, then verify and extract them:
 
 ```bash
-gh release download v1.0.0 --repo ZhaorongHong/PHOEBI-Omnipose-TopQ --dir release_assets
+gh release download v1.0.0 --repo ZhaorongHong/PhaseCoRead --dir release_assets
 python tools/restore_assets.py release_assets
 python tools/verify_archive.py
 ```
@@ -61,6 +61,26 @@ Training and evaluation accept `--seeds 1337`, `--seeds 1338`, or `--seeds 1339`
 | Mean | - | 70.784317 | 61.841580 |
 
 Metric definitions and the evaluation protocol are provided in [docs/protocol.md](docs/protocol.md). Floating-point differences across platforms can affect continuous scores and retraining. The released heads and feature caches define the reference computation.
+
+## Matched controls
+
+Run the matched ProtoMatch baseline and the Top-q versus mean-pooling refits using the restored feature caches:
+
+```bash
+python src/run_controls.py --source data/splits/splits_lco.json --repartitions data/splits/repartitions --fit data/features/fit --cache data/features/test --output outputs/matched_controls
+```
+
+| Configuration | 1337 F1 (%) | 1338 F1 (%) | 1339 F1 (%) | Mean F1 (%) |
+| --- | ---: | ---: | ---: | ---: |
+| PhaseCoRead, refitted Top-q pooling | 74.81 | 65.19 | 72.34 | 70.78 |
+| PhaseCoRead, refitted mean pooling | 73.50 | 64.87 | 72.64 | 70.33 |
+| Matched ProtoMatch | 65.87 | 69.07 | 67.54 | 67.49 |
+
+Each partition uses the same frozen encoder and validation threshold rule across configurations, with 744 fitting images available, 186 validation images, and 27,000 test images. Both pooling variants retain the fixed 248-image Tile fit and refit three Cell heads on the 744-image pool. Matched ProtoMatch fits class prototypes from the 744-image pool and scores each image by averaging tile-wise cosine similarities.
+
+[Matched-control results](reference/matched_controls/) include summary metrics, per-combination F1 differences, paired bootstrap intervals, and run provenance. The intervals resample the nine held-out combinations within each partition and condition on the fitted models and thresholds. `macro_fpr95` averages class-specific FPR@95 values. The archived per-model outputs additionally report the pooled `fpr95` where applicable. Use the pinned NumPy version to reproduce the validation threshold interpolation.
+
+`reference/matched_controls/verified_results.tar.gz` contains the server-run predictions, validation scores, thresholds, refitted Cell heads, and run log. Extract it into a separate output directory to inspect individual runs.
 
 ## Repository structure
 
