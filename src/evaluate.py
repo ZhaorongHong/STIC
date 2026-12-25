@@ -36,7 +36,7 @@ DATA_ROOT = PROJECT / "data"
 RUN_ROOT = PROJECT / "outputs"
 FIT_ROOT = DATA_ROOT / "features/fit"
 TEST_CACHE = DATA_ROOT / "features/test"
-WEIGHT_ROOT = PROJECT / "checkpoints"
+WEIGHT_ROOT = RUN_ROOT / "training"
 
 
 def labels(rows):

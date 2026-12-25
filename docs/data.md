@@ -7,7 +7,14 @@
 - License: Creative Commons Attribution 4.0; see `licenses/PHOEBI-DATA-LICENSE`.
 - Distribution: approximately 16.13 GB of original files, including Parquet shards containing JPEG bytes.
 
-`tools/download_original_data.py` downloads the pinned revision. Export JPEG images from the original Parquet files using the dataset author's export tooling, preserving manifest paths such as `data/images/bs/00732.jpg`. The image root supplied to the extraction scripts must contain that `data/images/` directory.
+Accept the dataset conditions at Hugging Face and authenticate with `hf auth login`. Run the [PHOEBI dataset exporter](https://github.com/eternal-f1ame/phoebi/blob/main/tools/fetch_dataset.py) from a separate checkout to download the pinned revision and write the original JPEGs:
+
+```bash
+python -m pip install huggingface_hub pyarrow
+python tools/fetch_dataset.py --revision 1e7fa151c9a105ec210c9d831c046c056cb78e58 --subset phoebi6
+```
+
+The PHOEBI checkout is `IMAGE_ROOT` in the STIC commands below. It contains paths such as `data/images/bs/00732.jpg`. Use the split manifests already included in STIC.
 
 ## Feature caches
 
@@ -28,19 +35,45 @@ Candidate and random-Tile embeddings are float16. Pooled grid features are float
 
 ## Extracting features from images
 
-The DINOv2 checkpoint is restored into `pretrained/`. Its source code is loaded through Torch Hub at the fixed commit documented in the README. This source download requires network access on the first run.
+For candidate generation, use an Omnipose environment that provides `cellpose_omni` and the `bact_phase_omnitorch_0` weights. For feature extraction, download the [DINOv2 ViT-B/14 backbone without registers](https://github.com/facebookresearch/dinov2#pretrained-models) and save it as `pretrained/dinov2_vitb14_pretrain.pth`. The encoder code is loaded via Torch Hub from commit `7764ea0f912e53c92e82eb78a2a1631e92725fc8` on first use.
+
+From the STIC checkout, generate the candidate cache once using the Omnipose environment:
 
 ```bash
 python src/candidates.py data/splits/splits_lco.json IMAGE_ROOT outputs/candidates --model-cache OMNIPOSE_MODEL_DIRECTORY
-python src/features.py data/splits/splits_lco.json data/features/fit/1337/manifest.json IMAGE_ROOT outputs/candidates pretrained outputs/features/1337 --split train
-python src/features.py data/splits/splits_lco.json data/features/fit/1337/manifest.json IMAGE_ROOT outputs/candidates pretrained outputs/features/1337 --split val
-python src/features.py data/splits/splits_lco.json data/splits/splits_lco.json IMAGE_ROOT outputs/candidates pretrained outputs/test_features/1337 --split test
 ```
 
-For partitions 1338 and 1339, use the corresponding fitting manifest and `data/splits/repartitions/seed{partition}.json` as the test manifest. The source argument remains `data/splits/splits_lco.json` because it defines candidate-cache indices. Copy the corresponding fitting `manifest.json` alongside regenerated training and validation features. The evaluation entry point also accepts per-partition `test-instances.npz` files as an alternative to shared chunks.
+Switch to the STIC environment from [Setup](../README.md#setup). Set `IMAGE_ROOT` to the actual path of the PHOEBI checkout, then run this Bash example for all three paper partitions:
 
-The released caches define the reference features. Changes to segmentation dependencies, numerical precision, illumination correction, interpolation, or candidate ordering can change predictions.
+```bash
+IMAGE_ROOT=/path/to/phoebi
+SOURCE=data/splits/splits_lco.json
+for seed in 1337 1338 1339; do
+    FIT=data/features/fit/$seed
+    TEST_MANIFEST=$SOURCE
+    if [ "$seed" != 1337 ]; then
+        TEST_MANIFEST=data/splits/repartitions/seed$seed.json
+    fi
+    for split in train val; do
+        python src/features.py "$SOURCE" "$FIT/manifest.json" "$IMAGE_ROOT" outputs/candidates pretrained "$FIT" --split "$split" || exit 1
+    done
+    python src/features.py "$SOURCE" "$TEST_MANIFEST" "$IMAGE_ROOT" outputs/candidates pretrained "data/features/test/$seed" --split test || exit 1
+done
+```
 
-## Integrity
+The source argument defines candidate-cache indices for all three partitions. Feature extraction defaults to `cuda:0` and also accepts `--device cpu`. Changes to segmentation dependencies or numerical precision can affect predictions.
 
-`release_assets.json` records each asset's byte size and SHA-256. `tools/restore_assets.py` verifies these values before extraction and rejects unsafe archive paths. `checksums.sha256` covers source files, manifests, checkpoints, reference outputs, and restored assets. `tools/verify_archive.py` checks the complete distribution.
+## Training and evaluation
+
+```bash
+python src/train.py
+python src/evaluate.py --cell-weights outputs/training
+```
+
+Both commands accept `--seeds 1337`, `--seeds 1338`, or `--seeds 1339` to run one partition. Training writes three independently initialized Cell heads per partition to `outputs/training/`. Evaluation fits the Tile readout from training features, calibrates class thresholds on validation images, and writes test predictions and metrics to `outputs/evaluation/`.
+
+For the module ablations, add `--variant tile-shared` or `--variant cell-only` to the evaluation command. To refit and evaluate the mean-pooling control in a separate output folder, run:
+
+```bash
+python src/evaluate.py data/splits/splits_lco.json data/splits/repartitions data/features/fit data/features/test outputs/mean_pool_refit --refit --q 1
+```
