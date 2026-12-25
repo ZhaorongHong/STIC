@@ -31,14 +31,15 @@ CPU execution is sufficient for training and evaluation from cached features. Im
 
 The repository includes split manifests, trained Cell heads, and reference predictions. You can recompute sample F1 directly from those predictions with `python tools/recompute_metrics.py`.
 
-To rerun the model from cached features, place the seven project archives listed in [`release_assets.json`](release_assets.json) in `release_assets/`. The archives are currently held outside GitHub. Verify and extract them with:
+To rerun the model from cached features, download the seven archives from the [STIC reproduction release](https://github.com/ZhaorongHong/STIC/releases/tag/v1.2.0). With GitHub CLI authenticated as an account that can access the repository, run:
 
 ```bash
+gh release download v1.2.0 --repo ZhaorongHong/STIC --dir release_assets
 python tools/restore_assets.py release_assets
 python tools/verify_archive.py
 ```
 
-The archives contain fitting features, shared full-test features, and the DINOv2 pretrained checkpoint. Paths are relative to the repository root.
+The archives contain fitting features, shared full-test features, and the DINOv2 pretrained checkpoint. [`release_assets.json`](release_assets.json) records the expected file sizes and SHA-256 values. Paths are relative to the repository root.
 
 ## Reproduction
 
@@ -96,25 +97,7 @@ The shared Tile threshold is the fifth percentile of pooled validation-positive 
 
 The table reports the archived results. A local Windows rerun reproduced all published full-system decisions and gave 70.83% and 66.61% for the Cell-only rows in partitions 1337 and 1338, compared with the archived 70.82% and 66.60%.
 
-## Matched controls
-
-Run the matched ProtoMatch baseline and the Top-q versus mean-pooling refits using the restored feature caches:
-
-```bash
-python src/run_controls.py --source data/splits/splits_lco.json --repartitions data/splits/repartitions --fit data/features/fit --cache data/features/test --output outputs/matched_controls
-```
-
-| Configuration | 1337 F1 (%) | 1338 F1 (%) | 1339 F1 (%) | Mean F1 (%) |
-| --- | ---: | ---: | ---: | ---: |
-| STIC, refitted Top-q pooling | 74.81 | 65.19 | 72.34 | 70.78 |
-| STIC, refitted mean pooling | 73.50 | 64.87 | 72.64 | 70.33 |
-| Matched ProtoMatch | 65.87 | 69.07 | 67.54 | 67.49 |
-
-Each partition uses the same frozen encoder and validation threshold rule across configurations, with 744 fitting images available, 186 validation images, and 27,000 test images. Both pooling variants retain the fixed 248-image Tile fit and refit three Cell heads on the 744-image pool. Matched ProtoMatch fits class prototypes from the 744-image pool and scores each image by averaging tile-wise cosine similarities.
-
-[Matched-control results](reference/matched_controls/) include summary metrics, per-combination F1 differences, paired bootstrap intervals, and run provenance. The intervals resample the nine held-out combinations within each partition and condition on the fitted models and thresholds. `macro_fpr95` averages class-specific FPR@95 values. The archived per-model outputs additionally report the pooled `fpr95` where applicable. Use the pinned NumPy version to reproduce the validation threshold interpolation.
-
-`reference/matched_controls/verified_results.tar.gz` contains the server-run predictions, validation scores, thresholds, refitted Cell heads, and run log. Extract it into a separate output directory to inspect individual runs.
+To refit the three Cell heads using the original Top-q pooling, use the mean-pooling refit command above with `--q 0.625` and a separate output directory. Both refits use the same training pool, Tile readout, and threshold calibration rule.
 
 ## Repository structure
 
