@@ -2,7 +2,7 @@
 
 Reproducible code and evaluation data for multi-label bacterial recognition in phase-contrast microscopy under leave-combination-out (LCO) evaluation.
 
-The method combines an Omnipose-guided Cell branch with a regular-grid Tile branch. Both use frozen DINOv2 ViT-B/14 features. Class-specific Top-q pooling produces Cell scores; candidate-count-dependent fusion combines the branches, and class-specific thresholds are calibrated on validation images.
+The manuscript calls the method STIC (Segmentation-Based Top-q Pooling with Image-Tile Fusion and Class-Specific Thresholding). The method combines an Omnipose-guided Cell branch with a regular-grid Tile branch. Both use frozen DINOv2 ViT-B/14 features. The Tile readout combines standardized prototype and contrast projections. The Cell readout averages the image scores from three independent linear heads after class-specific Top-q pooling. Candidate-count-dependent fusion combines the two branches, with class-specific thresholds calibrated on validation images.
 
 ## Installation
 
@@ -61,6 +61,28 @@ Training and evaluation accept `--seeds 1337`, `--seeds 1338`, or `--seeds 1339`
 | Mean | - | 70.784317 | 61.841580 |
 
 Metric definitions and the evaluation protocol are provided in [docs/protocol.md](docs/protocol.md). Floating-point differences across platforms can affect continuous scores and retraining. The released heads and feature caches define the reference computation.
+
+## Module ablation
+
+The manuscript reports four configurations on the same three LCO test partitions.
+
+| Configuration | 1337 F1 (%) | 1338 F1 (%) | 1339 F1 (%) | Mean F1 (%) |
+| --- | ---: | ---: | ---: | ---: |
+| Tile only, shared threshold | 66.66 | 68.10 | 70.68 | 68.48 |
+| Cell only, Top-q, class-specific thresholds | 70.82 | 66.60 | 69.31 | 68.91 |
+| Both branches, refitted mean pooling, class-specific thresholds | 73.50 | 64.87 | 72.64 | 70.33 |
+| Full STIC, Top-q, class-specific thresholds | 74.81 | 65.19 | 72.34 | 70.78 |
+
+```bash
+python src/evaluate.py --variant tile-shared
+python src/evaluate.py --variant cell-only
+python src/evaluate.py data/splits/splits_lco.json data/splits/repartitions data/features/fit data/features/test outputs/mean_pool_refit --refit --q 1
+python src/evaluate.py
+```
+
+The shared Tile threshold is the fifth percentile of pooled validation-positive scores across species. Cell-only evaluation uses the training prevalence for images without valid candidates. The two fused configurations each calibrate thresholds on their own validation fusion scores. Verified server results for the mean-pooling refit are in [the matched-control archive](reference/matched_controls/).
+
+The table reports the archived results. A local Windows rerun reproduced all published full-system decisions and gave 70.83% and 66.61% for the Cell-only rows in partitions 1337 and 1338, compared with the archived 70.82% and 66.60%.
 
 ## Matched controls
 

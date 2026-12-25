@@ -154,7 +154,8 @@ def evaluate(args):
     """Evaluate the 32-candidate Top-q model on held-out species combinations."""
 
     torch.set_num_threads(2)
-    print(f"LCO {', '.join(map(str, args.seeds))} · full", flush=True)
+    variant = args.variant
+    print(f"LCO {', '.join(map(str, args.seeds))} · {variant}", flush=True)
     targets, mapped, shared = load_inputs(args)
     overview = []
     for seed, (target, digest) in targets.items():
@@ -241,12 +242,19 @@ def evaluate(args):
         macro = (tile.score(tile_val), tile.score(tile_test))
         micro = (val_local, np.concatenate(local))
 
-        calibration, scores = [
-            fuse(t, c, mask, args.tile_weight, args.sparse_tile_weight)
-            for t, c, mask in zip(macro, micro, (val_mask, test_mask), strict=True)
-        ]
-
-        cut = class_thresholds(calibration, y_val, args.quantile)
+        if variant == "tile-shared":
+            calibration, scores = macro
+            threshold = np.quantile(calibration[y_val == 1], args.quantile)
+            cut = np.full(len(names), threshold)
+        elif variant == "cell-only":
+            calibration, scores = micro
+            cut = class_thresholds(calibration, y_val, args.quantile)
+        else:
+            calibration, scores = [
+                fuse(t, c, mask, args.tile_weight, args.sparse_tile_weight)
+                for t, c, mask in zip(macro, micro, (val_mask, test_mask), strict=True)
+            ]
+            cut = class_thresholds(calibration, y_val, args.quantile)
 
         decision = scores > cut
         dest = args.output / str(seed)
@@ -276,9 +284,10 @@ def evaluate(args):
         )
         report = {
             "partition": seed,
-            "variant": "full",
+            "variant": variant,
             "images": len(test),
             **sensitivities(calibration, y_val, scores, y_test, decision),
+            "exact_match": float(np.all(decision == y_test, axis=1).mean()),
         }
         (dest / "metrics.json").write_text(
             json.dumps(report, indent=2) + "\n", encoding="utf-8"
@@ -308,6 +317,10 @@ def parse_args(argv=None):
         parser.add_argument(name, type=Path, nargs="?", default=default)
     parser.add_argument("--seeds", type=int, choices=SEEDS, nargs="+", default=SEEDS)
     parser.add_argument(
+        "--variant", choices=("full", "tile-shared", "cell-only"), default="full",
+        help="Evaluate full fusion, the Tile branch with one shared threshold, or the Cell branch.",
+    )
+    parser.add_argument(
         "--cell-weights",
         type=Path,
         default=WEIGHT_ROOT,
@@ -325,7 +338,8 @@ def parse_args(argv=None):
     parser.add_argument("--quantile", type=float, default=POSITIVE_QUANTILE)
     args = parser.parse_args(argv)
     if args.output is None:
-        args.output = RUN_ROOT / "evaluation"
+        directory = "evaluation" if args.variant == "full" else args.variant
+        args.output = RUN_ROOT / directory
     if not all(
         0 <= value <= 1
         for value in (args.tile_weight, args.sparse_tile_weight, args.quantile)
