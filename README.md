@@ -1,16 +1,27 @@
-# PhaseCoRead
+# STIC
 
 Reproducible code and evaluation data for multi-label bacterial recognition in phase-contrast microscopy under leave-combination-out (LCO) evaluation.
 
-The manuscript calls the method STIC (Segmentation-Based Top-q Pooling with Image-Tile Fusion and Class-Specific Thresholding). The method combines an Omnipose-guided Cell branch with a regular-grid Tile branch. Both use frozen DINOv2 ViT-B/14 features. The Tile readout combines standardized prototype and contrast projections. The Cell readout averages the image scores from three independent linear heads after class-specific Top-q pooling. Candidate-count-dependent fusion combines the two branches, with class-specific thresholds calibrated on validation images.
+STIC (Segmentation-Based Top-q Pooling with Image-Tile Fusion and Class-Specific Thresholding) combines an Omnipose-guided Cell branch with a regular-grid Tile branch. Both use a frozen DINOv2 ViT-B/14 encoder.
+
+## Full model used in the manuscript
+
+| Component | Reference configuration |
+| --- | --- |
+| Tile branch | 16 grid tiles at inference. Average their normalized embeddings, then combine standardized prototype and contrast scores with weights 0.25 and 0.75. |
+| Cell branch | Up to 32 candidate windows. Each of three independently trained linear heads keeps the highest 62.5% of valid candidate logits per species, rounded up. Average the selected logits, apply sigmoid, then average the three heads' image scores. |
+| Fusion | Tile weight is 1.00 with zero valid candidates, 0.90 with 1–4, and 0.65 with at least 5. The Cell branch receives the remaining weight. |
+| Decision | Each species uses its own validation threshold, set at the fifth percentile of its positive validation scores. |
+
+The implementation is in [`src/model.py`](src/model.py). [`src/evaluate.py`](src/evaluate.py) runs the full model by default.
 
 ## Installation
 
 Python 3.10 is recommended. Create an isolated environment and install the reference dependencies:
 
 ```bash
-git clone https://github.com/ZhaorongHong/PhaseCoRead.git
-cd PhaseCoRead
+git clone https://github.com/ZhaorongHong/STIC.git
+cd STIC
 python -m pip install -r requirements.txt
 ```
 
@@ -18,15 +29,16 @@ CPU execution is sufficient for training and evaluation from cached features. Im
 
 ## Evaluation data
 
-Download all seven assets from the [v1.0.0 release](https://github.com/ZhaorongHong/PhaseCoRead/releases/tag/v1.0.0) using the authenticated GitHub CLI, then verify and extract them:
+The repository includes split manifests, trained Cell heads, and reference predictions. You can recompute sample F1 directly from those predictions with `python tools/recompute_metrics.py`.
+
+To rerun the model from cached features, place the seven project archives listed in [`release_assets.json`](release_assets.json) in `release_assets/`. The archives are currently held outside GitHub. Verify and extract them with:
 
 ```bash
-gh release download v1.0.0 --repo ZhaorongHong/PhaseCoRead --dir release_assets
 python tools/restore_assets.py release_assets
 python tools/verify_archive.py
 ```
 
-The release contains fitting features, shared full-test features, and the DINOv2 pretrained checkpoint. Split manifests, trained Cell heads, and reference predictions are versioned with the source. Paths are relative to the repository root; no server configuration is required.
+The archives contain fitting features, shared full-test features, and the DINOv2 pretrained checkpoint. Paths are relative to the repository root.
 
 ## Reproduction
 
@@ -94,8 +106,8 @@ python src/run_controls.py --source data/splits/splits_lco.json --repartitions d
 
 | Configuration | 1337 F1 (%) | 1338 F1 (%) | 1339 F1 (%) | Mean F1 (%) |
 | --- | ---: | ---: | ---: | ---: |
-| PhaseCoRead, refitted Top-q pooling | 74.81 | 65.19 | 72.34 | 70.78 |
-| PhaseCoRead, refitted mean pooling | 73.50 | 64.87 | 72.64 | 70.33 |
+| STIC, refitted Top-q pooling | 74.81 | 65.19 | 72.34 | 70.78 |
+| STIC, refitted mean pooling | 73.50 | 64.87 | 72.64 | 70.33 |
 | Matched ProtoMatch | 65.87 | 69.07 | 67.54 | 67.49 |
 
 Each partition uses the same frozen encoder and validation threshold rule across configurations, with 744 fitting images available, 186 validation images, and 27,000 test images. Both pooling variants retain the fixed 248-image Tile fit and refit three Cell heads on the 744-image pool. Matched ProtoMatch fits class prototypes from the 744-image pool and scores each image by averaging tile-wise cosine similarities.
